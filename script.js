@@ -148,5 +148,24 @@ function router() {
 
 window.addEventListener('hashchange', router);
 
+// ===== Список городов: ссылки на #/city/slug =====
+function showCities() {
+  const list = el('ul', 'city-list');
+
+  for (const city of CITIES) {
+    const link = el('a', 'city-link', city.name);
+    link.href = `#/city/${city.slug}`;
+
+    const li = el('li');
+    li.append(link);
+    list.append(li);
+  }
+
+  show('Города', list);
+}
+
+ROUTES.cities = showCities;
+
+
 // ===== Запуск =====
 router();
