@@ -93,5 +93,20 @@ function setActive(page) {
   }
 }
 
+// ===== Маршрут из адреса: #/city/almaty → { page, param } =====
+function parseHash() {
+  const hash = location.hash.slice(2);
+  const parts = hash.split('/');
+  return {
+    page: parts[0] || 'home',
+    param: parts[1] || ''
+  };
+}
+
+window.addEventListener('hashchange', () => {
+  const route = parseHash();
+  console.log(`адрес: ${location.hash}, экран: ${route.page}`);
+});
+
 // ===== Запуск =====
 console.log('Экраны появятся в шаге 2');
