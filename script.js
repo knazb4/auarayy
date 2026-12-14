@@ -291,5 +291,73 @@ function showLastCity() {
 
 ROUTES.home = showLastCity;
 
+
+// ===== Маршрут из адреса =====
+function parseHash() {
+  const hash = location.hash.slice(2);
+  const parts = hash.split('/');
+
+  return {
+    page: parts[0] || 'home',
+    param: parts[1] || ''
+  };
+}
+
+// ===== Роутер =====
+function router() {
+  const route = parseHash();
+  const screen = ROUTES[route.page];
+
+  if (screen === undefined) {
+    showNotFound();
+  } else {
+    screen(route.param);
+  }
+
+  setActive(route.page);
+}
+
+window.addEventListener('hashchange', router);
+
+// ===== Экран города =====
+async function showCity(slug) {
+  const city = CITIES.find((c) => c.slug === slug);
+
+  if (city === undefined) {
+    showNotFound();
+    return;
+  }
+
+  const myHash = location.hash;
+
+  show(city.name, message('Загружаем погоду…', 'loading'));
+
+  try {
+    const response = await fetch(buildUrl(city));
+
+    if (!response.ok) {
+      throw new Error(`Ошибка HTTP: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (location.hash !== myHash) {
+      return;
+    }
+
+    show(city.name, weatherCard(data));
+  } catch (error) {
+    if (location.hash !== myHash) {
+      return;
+    }
+
+    show(
+      city.name,
+      message(`Не удалось загрузить погоду: ${error.message}`, 'error'),
+      retryButton()
+    );
+  }
+}
+
 // ===== Запуск =====
 router();
