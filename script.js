@@ -270,5 +270,26 @@ async function showCity(slug) {
 
 ROUTES.city = showCity;
 
+// ===== Главная: последний открытый город =====
+window.addEventListener('hashchange', () => {
+  const route = parseHash();
+
+  const known = CITIES.some((c) => c.slug === route.param);
+
+  if (route.page === 'city' && known) {
+    localStorage.setItem('lastCity', route.param);
+  }
+});
+
+function showLastCity() {
+  const slug = localStorage.getItem('lastCity') || 'almaty';
+
+  console.log(`главная: ${slug}`);
+
+  showCity(slug);
+}
+
+ROUTES.home = showLastCity;
+
 // ===== Запуск =====
 router();
