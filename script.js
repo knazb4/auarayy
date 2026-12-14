@@ -203,5 +203,72 @@ async function getWeather(city) {
   return response.json();
 }
 
+// ===== Карточка погоды =====
+function weatherCard(data) {
+  const now = data.current;
+  const units = data.current_units;
+
+  const card = el('div', 'weather-card');
+
+  card.append(
+    el(
+      'div',
+      'weather-temperature',
+      `${Math.round(now.temperature_2m)}${units.temperature_2m}`
+    ),
+    el(
+      'div',
+      'weather-description',
+      describe(now.weather_code)
+    ),
+    el(
+      'div',
+      'weather-wind',
+      `Ветер: ${now.wind_speed_10m} ${units.wind_speed_10m}`
+    ),
+    el(
+      'div',
+      'weather-humidity',
+      `Влажность: ${now.relative_humidity_2m} ${units.relative_humidity_2m}`
+    ),
+    el(
+      'div',
+      'weather-time',
+      `Время: ${now.time}`
+    )
+  );
+
+  return card;
+}
+
+async function showCity(slug) {
+  const city = CITIES.find((c) => c.slug === slug);
+
+  if (city === undefined) {
+    showNotFound();
+    return;
+  }
+
+  const myHash = location.hash;
+
+  show(city.name, message('Загружаем погоду…', 'loading'));
+
+  try {
+    const data = await getWeather(city);
+
+    if (location.hash !== myHash) {
+      return;
+    }
+
+    show(city.name, weatherCard(data));
+  } catch (error) {
+    const text = `Не удалось загрузить погоду: ${error.message}`;
+
+    show(city.name, message(text, 'error'), retryButton());
+  }
+}
+
+ROUTES.city = showCity;
+
 // ===== Запуск =====
 router();
