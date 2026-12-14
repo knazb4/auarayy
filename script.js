@@ -108,5 +108,45 @@ window.addEventListener('hashchange', () => {
   console.log(`адрес: ${location.hash}, экран: ${route.page}`);
 });
 
+// ===== Экраны: пока простые =====
+function showHome() {
+  show('Ауа райы', message('Добро пожаловать!'));
+}
+
+function showAbout() {
+  show(
+    'О проекте',
+    message('Ауа райы — учебная SPA урока 52. Данные о погоде — Open-Meteo.com.')
+  );
+}
+
+function showNotFound() {
+  show(
+    'Страница не найдена',
+    message('Такого адреса нет.', 'error')
+  );
+}
+
+// ===== Роутер: адрес → экран =====
+const ROUTES = {
+  home: showHome,
+  about: showAbout,
+};
+
+function router() {
+  const route = parseHash();
+  const screen = ROUTES[route.page];
+
+  if (screen === undefined) {
+    showNotFound();
+  } else {
+    screen(route.param);
+  }
+
+  setActive(route.page);
+}
+
+window.addEventListener('hashchange', router);
+
 // ===== Запуск =====
-console.log('Экраны появятся в шаге 2');
+router();
