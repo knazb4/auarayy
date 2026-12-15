@@ -442,6 +442,5 @@ ROUTES.compare = async () => {
   addColdest();
 };
 
-
 // ===== Запуск =====
 router();
