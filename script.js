@@ -91,6 +91,9 @@ function setActive(page) {
   for (const a of nav.querySelectorAll('a')) {
     a.classList.toggle('is-active', a.dataset.page === current);
   }
+  if (page === 'place') {
+  current = 'search';
+}
 }
 
 // ===== Маршрут из адреса: #/city/almaty → { page, param } =====
@@ -575,6 +578,45 @@ async function searchPlaces(name) {
 
   return data;
 }
+
+// ===== Шаг 5. Экран места: #/place/широта/долгота/имя =====
+async function showPlace(lat, lon, name) {
+  const place = {
+    slug: 'place', // для demo/place.json
+    name: decodeURIComponent(name || 'Место'),
+    lat: Number(lat),
+    lon: Number(lon),
+  };
+
+  if (Number.isNaN(place.lat) || Number.isNaN(place.lon)) {
+    showNotFound();
+    return;
+  }
+
+  const myHash = location.hash;
+
+  show(place.name, message('Загружаем погоду…', 'loading'));
+
+  try {
+    const data = await getWeather(place);
+
+    if (location.hash !== myHash) {
+      return;
+    }
+
+    show(place.name, weatherCard(data));
+  } catch (error) {
+    if (location.hash !== myHash) {
+      return;
+    }
+
+    const text = `Не удалось загрузить погоду: ${error.message}`;
+
+    show(place.name, message(text, 'error'), retryButton());
+  }
+}
+
+ROUTES.place = showPlace;
 
 // ===== Запуск =====
 router();
