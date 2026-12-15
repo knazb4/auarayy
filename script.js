@@ -472,29 +472,75 @@ function searchForm(value) {
 
 
 // ===== Шаг 2. Запрос из адреса =====
-function showSearch(text) {
+async function showSearch(text) {
   const query = decodeURIComponent(text || '');
   const form = searchForm(query);
 
-  if (query === '') {
-    show('Поиск места', form,
-      message('Введите название города и нажмите «Найти».'));
+  if (!query) {
+    show('Поиск места', form, message('Введите название места.'));
     return;
   }
 
   if (query.length < 2) {
-    show('Поиск места', form,
-      message('Нужно хотя бы 2 буквы.', 'error'));
+    show('Поиск места', form, message('Введите не менее двух символов.'));
     return;
   }
 
-  console.log(`ищем: ${query}`);
+  const myHash = location.hash;
+  show('Поиск места', form, message(`Ищем «${query}»…`, 'loading'));
 
-  show('Поиск места', form,
-    message(`Ищем «${query}»…`, 'loading'));
+  try {
+    const data = await searchPlaces(query);
+
+    if (location.hash !== myHash) {
+      return;
+    }
+
+    const places = data.results ?? [];
+    console.log(`найдено: ${places.length}`);
+
+    if (places.length === 0) {
+      show(
+        'Поиск места',
+        form,
+        message(`По запросу «${query}» ничего не найдено.`)
+      );
+      return;
+    }
+
+    const list = el('ul', 'city-list');
+
+    places.forEach((p) => {
+      const li = el('li');
+      li.append(placeLink(p));
+      list.append(li);
+    });
+
+    show('Поиск места', form, list);
+
+  } catch (error) {
+    show(
+      'Поиск места',
+      form,
+      message(`Не удалось найти: ${error.message}`),
+      retryButton()
+    );
+  }
 }
 
 ROUTES.search = showSearch;
+
+// ===== Шаг 4. Ссылка на найденное место =====
+function placeLink(p) {
+  const text = `${p.name}, ${p.country ?? 'страна не указана'}`;
+  const link = el('a', 'city-link', text);
+  const name = encodeURIComponent(p.name);
+
+  link.href = `#/place/${p.latitude}/${p.longitude}/${name}`;
+  link.append(el('span', 'place-meta', p.admin1 ?? 'регион не указан'));
+
+  return link;
+}
 
 // ===== Шаг 3. Поиск места по названию: Geocoding API =====
 const GEO_API = 'https://geocoding-api.open-meteo.com/v1/search';
