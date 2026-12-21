@@ -190,20 +190,10 @@ function buildUrl(city) {
 
 async function getWeather(city) {
   let url = buildUrl(city);
-
   if (DEMO) {
     url = `demo/${city.slug}.json`;
   }
-
-  console.log(`запрос: ${url}`);
-
-  const response = await fetch(url);
-
-  if (!response.ok) {
-    throw new Error(`сервер ответил ${response.status}`);
-  }
-
-  return response.json();
+  return getJson(url);
 }
 
 // ===== Карточка погоды =====
@@ -600,26 +590,19 @@ async function showPlace(lat, lon, name) {
     return;
   }
 
+  const top = tabs(`#/place/${lat}/${lon}/${name}`, 'now');
   const myHash = location.hash;
 
-  show(place.name, message('Загружаем погоду…', 'loading'));
+  show(place.name, top, message('Загружаем погоду…', 'loading'));
 
   try {
     const data = await getWeather(place);
-
-    if (location.hash !== myHash) {
-      return;
-    }
-
-    show(place.name, weatherCard(data));
+    if (location.hash !== myHash) return;
+    show(place.name, top, weatherCard(data));
   } catch (error) {
-    if (location.hash !== myHash) {
-      return;
-    }
-
+    if (location.hash !== myHash) return;
     const text = `Не удалось загрузить погоду: ${error.message}`;
-
-    show(place.name, message(text, 'error'), retryButton());
+    show(place.name, top, message(text, 'error'), retryButton());
   }
 }
 
@@ -826,6 +809,58 @@ async function getJson(url) {
   cache.set(url, { time: Date.now(), data: data });
   return data;
 }
+
+// ===== 7 дней для найденного места =====
+function warmestDay(days) {
+  let best = 0;
+  days.forEach((d, i) => {
+    if (d.max > days[best].max) {
+      best = i;
+    }
+  });
+  const name = dayName(days[best].date, best);
+  return `Теплее всего: ${name}, ${Math.round(days[best].max)}°`;
+}
+
+async function showPlaceWeek(lat, lon, name) {
+  const place = {
+    slug: 'place',
+    name: decodeURIComponent(name || 'Место'),
+    lat: Number(lat),
+    lon: Number(lon),
+  };
+
+  if (Number.isNaN(place.lat) || Number.isNaN(place.lon)) {
+    showNotFound();
+    return;
+  }
+
+  const top = tabs(`#/place/${lat}/${lon}/${name}`, 'week');
+  const myHash = location.hash;
+
+  show(place.name, top, message('Загружаем прогноз…', 'loading'));
+
+  try {
+    const days = toDays(await getForecast(place));
+    if (location.hash !== myHash) return;
+    const note = warmestDay(days);
+    console.log(note);
+    show(place.name, top, forecastList(days), message(note));
+  } catch (error) {
+    if (location.hash !== myHash) return;
+    const text = `Не удалось загрузить прогноз: ${error.message}`;
+    show(place.name, top, message(text, 'error'), retryButton());
+  }
+}
+
+function showPlaceTab(lat, lon, name, view) {
+  if (view === 'week') {
+    showPlaceWeek(lat, lon, name);
+  } else {
+    showPlace(lat, lon, name);
+  }
+}
+ROUTES.place = showPlaceTab;
 
 // ===== Запуск =====
 router();
