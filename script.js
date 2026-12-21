@@ -511,6 +511,17 @@ async function showSearch(text) {
     }
 
     const list = el('ul', 'city-list');
+    const links = [];
+    for (const p of places) {
+      const li = el('li');
+      const link = placeLink(p);
+      links.push(link);
+      li.append(link);
+      list.append(li);
+    }
+    
+    show('Поиск места', form, list); 
+    await addTemps(places, links);
 
     places.forEach((p) => {
       const li = el('li');
@@ -640,6 +651,30 @@ async function showHints(input, box) {
   } catch (error) {
     console.log(`подсказки не загрузились: ${error.message}`);
   }
+}
+
+// ===== Погода во всех найденных местах =====
+function placeCity(p) {
+  return {
+    slug: 'place',
+    name: p.name,
+    lat: p.latitude,
+    lon: p.longitude,
+  };
+}
+
+async function addTemps(places, links) {
+  const myHash = location.hash;
+  const requests = places.map((p) => getWeather(placeCity(p)));
+  const all = await Promise.all(requests);
+  if (location.hash !== myHash) {
+    return;
+  }
+  const temps = all.map((d) => Math.round(d.current.temperature_2m));
+  links.forEach((link, i) => {
+    link.prepend(el('span', 'place-temp', `${temps[i]}°C`));
+  });
+  console.log(`температуры: ${temps.join(', ')}`);
 }
 
 // ===== Запуск =====
