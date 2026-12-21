@@ -877,5 +877,22 @@ function umbrella(days) {
   return `Зонт пригодится: ${wet.join('; ')}`;
 }
 
+// ===== Избранное: массив в localStorage =====
+const FAV_KEY = 'favorites';
+
+function loadFavorites() {
+  try {
+    const list = JSON.parse(localStorage.getItem(FAV_KEY));
+    return Array.isArray(list) ? list : []; // null — еще ничего нет
+  } catch (error) {
+    return []; // в хранилище испорченная строка
+  }
+}
+
+function saveFavorites(list) {
+  localStorage.setItem(FAV_KEY, JSON.stringify(list));
+  console.log(`в избранном: ${list.length}`);
+}
+
 // ===== Запуск =====
 router();
