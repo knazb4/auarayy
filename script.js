@@ -747,7 +747,7 @@ function forecastList(days) {
 }
 
 // ===== Вкладки =====
-function tabs(base, active) {
+function tabs(base, active, place) {
   const box = el('nav', 'tabs');
   const now = el('a', 'tab', 'Сейчас');
   now.href = base;
@@ -760,6 +760,9 @@ function tabs(base, active) {
   }
   box.append(now, week);
   return box;
+    if (place !== undefined) {
+    box.append(favButton(base, place));
+  }
 }
 
 async function showWeek(slug) {
@@ -892,6 +895,35 @@ function loadFavorites() {
 function saveFavorites(list) {
   localStorage.setItem(FAV_KEY, JSON.stringify(list));
   console.log(`в избранном: ${list.length}`);
+}
+
+// ===== Кнопка звезды =====
+function isFavorite(hash) {
+  return loadFavorites().some((f) => f.hash === hash);
+}
+
+function favButton(hash, place) {
+  const btn = el('button', 'fav-btn');
+
+  function paint() {
+    const on = isFavorite(hash);
+    btn.textContent = on ? '★ В избранном' : '☆ В избранное';
+    btn.setAttribute('aria-pressed', String(on));
+  }
+
+  btn.addEventListener('click', () => {
+    let list = loadFavorites();
+    if (isFavorite(hash)) {
+      list = list.filter((f) => f.hash !== hash);
+    } else {
+      list.push({ hash, name: place.name, lat: place.lat, lon: place.lon });
+    }
+    saveFavorites(list);
+    paint();
+  });
+
+  paint();
+  return btn;
 }
 
 // ===== Запуск =====
