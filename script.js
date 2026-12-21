@@ -332,9 +332,10 @@ async function showCity(slug) {
     return;
   }
 
+  const top = tabs(`#/city/${city.slug}`, 'now');
   const myHash = location.hash;
 
-  show(city.name, message('Загружаем погоду…', 'loading'));
+  show(city.name, top, message('Загружаем погоду…', 'loading'));
 
   try {
     const response = await fetch(buildUrl(city));
@@ -349,7 +350,7 @@ async function showCity(slug) {
       return;
     }
 
-    show(city.name, weatherCard(data));
+    show(city.name, top, weatherCard(data));
   } catch (error) {
     if (location.hash !== myHash) {
       return;
@@ -357,6 +358,7 @@ async function showCity(slug) {
 
     show(
       city.name,
+      top,
       message(`Не удалось загрузить погоду: ${error.message}`, 'error'),
       retryButton()
     );
@@ -770,6 +772,50 @@ function forecastList(days) {
   console.log(`неделя: от ${low}° до ${high}°`);
   return list;
 }
+
+// ===== Вкладки =====
+function tabs(base, active) {
+  const box = el('nav', 'tabs');
+  const now = el('a', 'tab', 'Сейчас');
+  now.href = base;
+  const week = el('a', 'tab', '7 дней');
+  week.href = `${base}/week`;
+  if (active === 'week') {
+    week.classList.add('is-active');
+  } else {
+    now.classList.add('is-active');
+  }
+  box.append(now, week);
+  return box;
+}
+
+async function showWeek(slug) {
+  const city = CITIES.find((c) => c.slug === slug);
+  if (city === undefined) {
+    showNotFound();
+    return;
+  }
+  const top = tabs(`#/city/${city.slug}`, 'week');
+  const myHash = location.hash;
+  show(city.name, top, message('Загружаем прогноз…'));
+  try {
+    const data = await getForecast(city);
+    if (location.hash !== myHash) return; // уже ушли на другой экран
+    show(city.name, top, forecastList(toDays(data)));
+  } catch (error) {
+    if (location.hash !== myHash) return;
+    show(city.name, top, message(`Ошибка: ${error.message}`), retryButton());
+  }
+}
+
+function showCityTab(slug, view) {
+  if (view === 'week') {
+    showWeek(slug);
+  } else {
+    showCity(slug);
+  }
+}
+ROUTES.city = showCityTab;
 
 // ===== Запуск =====
 router();
