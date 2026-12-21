@@ -688,5 +688,33 @@ function sortByPopulation(places) {
   console.log(`порядок: ${places.map((p) => p.country).join(', ')}`);
 }
 
+// ===== Прогноз на 7 дней: параметр daily =====
+const DAILY = ['weather_code', 'temperature_2m_max',
+  'temperature_2m_min', 'precipitation_probability_max'];
+
+function buildForecastUrl(city) {
+  const params = new URLSearchParams({
+    latitude: city.lat,
+    longitude: city.lon,
+    daily: DAILY.join(','),
+    forecast_days: 7,
+    timezone: 'auto',
+  });
+  return `${API}?${params}`;
+}
+
+async function getForecast(city) {
+  let url = buildForecastUrl(city);
+  if (DEMO) {
+    url = `demo/week-${city.slug}.json`; // запасной режим
+  }
+  console.log(`прогноз: ${url}`);
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`сервер ответил ${response.status}`);
+  }
+  return response.json();
+}
+
 // ===== Запуск =====
 router();
