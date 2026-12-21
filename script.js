@@ -338,13 +338,7 @@ async function showCity(slug) {
   show(city.name, top, message('Загружаем погоду…', 'loading'));
 
   try {
-    const response = await fetch(buildUrl(city));
-
-    if (!response.ok) {
-      throw new Error(`Ошибка HTTP: ${response.status}`);
-    }
-
-    const data = await response.json();
+    const data = await getJson(buildUrl(city));
 
     if (location.hash !== myHash) {
       return;
@@ -708,14 +702,10 @@ function buildForecastUrl(city) {
 async function getForecast(city) {
   let url = buildForecastUrl(city);
   if (DEMO) {
-    url = `demo/week-${city.slug}.json`; // запасной режим
+    url = `demo/week-${city.slug}.json`;
   }
   console.log(`прогноз: ${url}`);
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`сервер ответил ${response.status}`);
-  }
-  return response.json();
+  return getJson(url);
 }
 
 // ===== Из столбцов — в строки: один объект на день =====
@@ -816,6 +806,26 @@ function showCityTab(slug, view) {
   }
 }
 ROUTES.city = showCityTab;
+
+// ===== Кэш ответов: один адрес — один запрос за 10 минут =====
+const cache = new Map(); // адрес → { time, data }
+const TEN_MINUTES = 10 * 60 * 1000;
+
+async function getJson(url) {
+  const saved = cache.get(url);
+  if (saved !== undefined && Date.now() - saved.time < TEN_MINUTES) {
+    console.log(`из кэша: ${url}`);
+    return saved.data;
+  }
+  console.log(`запрос: ${url}`);
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Ошибка HTTP: ${response.status}`);
+  }
+  const data = await response.json();
+  cache.set(url, { time: Date.now(), data: data });
+  return data;
+}
 
 // ===== Запуск =====
 router();
