@@ -449,30 +449,29 @@ ROUTES.compare = async () => {
 // ===== Шаг 1. Поиск: форма → адрес #/search/запрос =====
 function searchForm(value) {
   const form = el('form', 'search');
-
   const input = el('input', 'search-input');
   input.name = 'q';
   input.placeholder = 'Город, например Париж';
   input.autocomplete = 'off';
   input.value = value;
-
   const btn = el('button', 'btn', 'Найти');
+  const hints = el('ul', 'hints');
+  form.append(input, btn, hints);
 
-  form.append(input, btn);
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-
-    const query = input.value.trim();
-
-    console.log(`поиск: ${query}`);
-
-    location.hash = `#/search/${encodeURIComponent(query)}`;
+  input.addEventListener('input', () => {
+    clearTimeout(hintTimer); // прошлый таймер больше не нужен
+    hintTimer = setTimeout(() => showHints(input, hints), 400);
   });
 
+  form.addEventListener('submit', (event) => {
+    event.preventDefault(); // без этого браузер перезагрузит страницу
+    clearTimeout(hintTimer);
+    const query = input.value.trim();
+    console.log(`поиск: ${query}`);
+    location.hash = `#/search/${encodeURIComponent(query)}`;
+  });
   return form;
 }
-
 
 // ===== Шаг 2. Запрос из адреса =====
 async function showSearch(text) {
@@ -617,6 +616,31 @@ async function showPlace(lat, lon, name) {
 }
 
 ROUTES.place = showPlace;
+
+// ===== Подсказки при вводе: запрос после паузы =====
+let hintTimer = null;
+
+async function showHints(input, box) {
+  const query = input.value.trim();
+  box.innerHTML = '';
+  if (query.length < 3) {
+    return; // по 1–2 буквам подсказок не просим
+  }
+  console.log(`подсказки: ${query}`);
+  try {
+    const data = await searchPlaces(query);
+    if (input.value.trim() !== query) {
+      return; // пока ждали, текст уже другой
+    }
+    for (const p of (data.results ?? []).slice(0, 3)) {
+      const li = el('li');
+      li.append(placeLink(p));
+      box.append(li);
+    }
+  } catch (error) {
+    console.log(`подсказки не загрузились: ${error.message}`);
+  }
+}
 
 // ===== Запуск =====
 router();
