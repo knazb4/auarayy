@@ -774,7 +774,8 @@ async function showWeek(slug) {
   try {
     const data = await getForecast(city);
     if (location.hash !== myHash) return; // уже ушли на другой экран
-    show(city.name, top, forecastList(toDays(data)));
+    const days = toDays(data);
+    show(city.name, top, forecastList(days), message(umbrella(days)));
   } catch (error) {
     if (location.hash !== myHash) return;
     show(city.name, top, message(`Ошибка: ${error.message}`), retryButton());
@@ -861,6 +862,20 @@ function showPlaceTab(lat, lon, name, view) {
   }
 }
 ROUTES.place = showPlaceTab;
+
+// ===== Бонус: нужен ли зонт на неделе =====
+function umbrella(days) {
+  const wet = [];
+  days.forEach((d, i) => {
+    if (d.rain >= 50) {
+      wet.push(dayName(d.date, i));
+    }
+  });
+  if (wet.length === 0) {
+    return 'Зонт на этой неделе не нужен';
+  }
+  return `Зонт пригодится: ${wet.join('; ')}`;
+}
 
 // ===== Запуск =====
 router();
