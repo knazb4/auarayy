@@ -728,5 +728,18 @@ function toDays(data) {
   }));
 }
 
+// ===== Название дня: «Сегодня», «пт, 18 дек.» =====
+function dayName(date, i) {
+  if (i === 0) {
+    return 'Сегодня';
+  }
+  const d = new Date(`${date}T00:00`); // полночь по местному времени
+  return d.toLocaleDateString('ru-RU', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
 // ===== Запуск =====
 router();
