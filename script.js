@@ -499,6 +499,7 @@ async function showSearch(text) {
     }
 
     const places = data.results ?? [];
+    sortByPopulation(places);
     console.log(`найдено: ${places.length}`);
 
     if (places.length === 0) {
@@ -675,6 +676,16 @@ async function addTemps(places, links) {
     link.prepend(el('span', 'place-temp', `${temps[i]}°C`));
   });
   console.log(`температуры: ${temps.join(', ')}`);
+}
+
+// ===== Бонус: крупные города — выше, население — в подписи =====
+function sortByPopulation(places) {
+  places.sort((a, b) => (b.population ?? 0) - (a.population ?? 0));
+  for (const p of places) {
+    const people = p.population?.toLocaleString('ru-RU') ?? 'нет данных';
+    p.admin1 = `${p.admin1 ?? 'регион не указан'} · население ${people}`;
+  }
+  console.log(`порядок: ${places.map((p) => p.country).join(', ')}`);
 }
 
 // ===== Запуск =====
