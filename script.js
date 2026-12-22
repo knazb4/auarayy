@@ -798,7 +798,7 @@ ROUTES.city = showCityTab;
 
 // ===== Кэш ответов: один адрес — один запрос за 10 минут =====
 const cache = new Map(); // адрес → { time, data }
-const TEN_MINUTES = 10 * 60 * 1000;
+const TIMEOUT = 5000; // ждем ответ не дольше 5 секунд
 
 async function getJson(url) {
   const saved = cache.get(url);
@@ -807,12 +807,21 @@ async function getJson(url) {
     return saved.data;
   }
   console.log(`запрос: ${url}`);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT);
   let response;
   try {
-    response = await fetch(url);
+    response = await fetch(url, { signal: controller.signal });
   } catch (error) {
+    if (error.name === 'AbortError') {
+      throw new Error(`сервер не ответил за ${TIMEOUT / 1000} секунд`);
+    }
     throw new Error('нет связи с сервером — проверьте интернет');
+  } finally {
+    clearTimeout(timer); // ответ пришел или ошибка — таймер не нужен
   }
+
   if (!response.ok) {
     throw new Error(`Ошибка HTTP: ${response.status}`);
   }
