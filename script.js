@@ -322,7 +322,7 @@ async function showCity(slug) {
     return;
   }
 
-  const top = tabs(`#/city/${city.slug}`, 'now');
+  const top = tabs(`#/city/${city.slug}`, 'now', city);
   const myHash = location.hash;
 
   show(city.name, top, message('Загружаем погоду…', 'loading'));
@@ -590,7 +590,7 @@ async function showPlace(lat, lon, name) {
     return;
   }
 
-  const top = tabs(`#/place/${lat}/${lon}/${name}`, 'now');
+  const top = tabs(`#/place/${lat}/${lon}/${name}`, 'now', place);
   const myHash = location.hash;
 
   show(place.name, top, message('Загружаем погоду…', 'loading'));
@@ -759,10 +759,12 @@ function tabs(base, active, place) {
     now.classList.add('is-active');
   }
   box.append(now, week);
-  return box;
-    if (place !== undefined) {
+  
+  if (place !== undefined) {
     box.append(favButton(base, place));
   }
+  return box;
+
 }
 
 async function showWeek(slug) {
@@ -771,7 +773,7 @@ async function showWeek(slug) {
     showNotFound();
     return;
   }
-  const top = tabs(`#/city/${city.slug}`, 'week');
+  const top = tabs(`#/city/${city.slug}`, 'week', city);
   const myHash = location.hash;
   show(city.name, top, message('Загружаем прогноз…'));
   try {
@@ -839,7 +841,7 @@ async function showPlaceWeek(lat, lon, name) {
     return;
   }
 
-  const top = tabs(`#/place/${lat}/${lon}/${name}`, 'week');
+  const top = tabs(`#/place/${lat}/${lon}/${name}`, 'week', place);
   const myHash = location.hash;
 
   show(place.name, top, message('Загружаем прогноз…', 'loading'));
@@ -925,6 +927,47 @@ function favButton(hash, place) {
   paint();
   return btn;
 }
+
+// ===== Экран избранного =====
+function favCity(f) {
+  return { slug: 'place', name: f.name, lat: f.lat, lon: f.lon };
+}
+
+async function showFavorites() {
+  const list = loadFavorites();
+  if (list.length === 0) {
+    show('Избранное',
+      message('Пока пусто. Откройте город или место и нажмите ☆.'));
+    return;
+  }
+  const myHash = location.hash;
+  const ul = el('ul', 'city-list fav-list');
+  const links = list.map((f) => {
+    const link = el('a', 'city-link', f.name);
+    link.href = f.hash;
+    const li = el('li');
+    li.append(link);
+    ul.append(li);
+    return link;
+  });
+  show('Избранное', ul);
+
+  const requests = list.map((f) => getWeather(favCity(f)));
+  const results = await Promise.allSettled(requests);
+  if (location.hash !== myHash) {
+    return;
+  }
+  results.forEach((r, i) => {
+    const text = r.status === 'fulfilled'
+      ? `${Math.round(r.value.current.temperature_2m)}°C`
+      : 'нет данных';
+    links[i].prepend(el('span', 'place-temp', text));
+  });
+  const ok = results.filter((r) => r.status === 'fulfilled').length;
+  console.log(`избранное: ${ok} из ${list.length} с погодой`);
+}
+
+ROUTES.favorites = showFavorites;
 
 // ===== Запуск =====
 router();
