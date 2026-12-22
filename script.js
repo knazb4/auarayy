@@ -807,7 +807,12 @@ async function getJson(url) {
     return saved.data;
   }
   console.log(`запрос: ${url}`);
-  const response = await fetch(url);
+  let response;
+  try {
+    response = await fetch(url);
+  } catch (error) {
+    throw new Error('нет связи с сервером — проверьте интернет');
+  }
   if (!response.ok) {
     throw new Error(`Ошибка HTTP: ${response.status}`);
   }
@@ -968,6 +973,23 @@ async function showFavorites() {
 }
 
 ROUTES.favorites = showFavorites;
+
+// ===== Нет интернета: полоса над экраном =====
+const OFFLINE_TEXT = 'Нет интернета — новые данные не загрузятся';
+const offline = el('p', 'offline', OFFLINE_TEXT);
+offline.hidden = navigator.onLine;
+document.body.prepend(offline);
+
+window.addEventListener('offline', () => {
+  offline.hidden = false;
+  console.log('сеть: нет');
+});
+
+window.addEventListener('online', () => {
+  offline.hidden = true;
+  console.log('сеть: есть');
+  router();
+});
 
 // ===== Запуск =====
 router();
