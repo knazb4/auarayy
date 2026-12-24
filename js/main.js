@@ -1,4 +1,5 @@
 console.log('main.js подключен — это модуль');
+import { getWeather, searchPlaces, getForecast } from './api.js';
 import { CITIES, describe } from './data.js';
 
 // ===== Элементы =====
@@ -96,33 +97,6 @@ function showCities() {
 }
 
 ROUTES.cities = showCities;
-
-// ===== Запрос к Open-Meteo =====
-const FIELDS = [
-  'temperature_2m',
-  'relative_humidity_2m',
-  'weather_code',
-  'wind_speed_10m'
-];
-
-function buildUrl(city) {
-  const params = new URLSearchParams({
-    latitude: city.lat,
-    longitude: city.lon,
-    current: FIELDS.join(','),
-    timezone: 'auto',
-  });
-
-  return `${API}?${params}`;
-}
-
-async function getWeather(city) {
-  let url = buildUrl(city);
-  if (DEMO) {
-    url = `demo/${city.slug}.json`;
-  }
-  return getJson(url);
-}
 
 // ===== Карточка погоды =====
 function weatherCard(data) {
@@ -226,7 +200,7 @@ async function showCity(slug) {
   show(city.name, top, message('Загружаем погоду…', 'loading'));
 
   try {
-    const data = await getJson(buildUrl(city));
+    const data = await getWeather(city);
 
     if (location.hash !== myHash) {
       return;
@@ -440,40 +414,6 @@ function placeLink(p) {
   return link;
 }
 
-// ===== Шаг 3. Поиск места по названию: Geocoding API =====
-const GEO_API = 'https://geocoding-api.open-meteo.com/v1/search';
-
-async function searchPlaces(name) {
-  const params = new URLSearchParams({
-    name: name,
-    count: 5,
-    language: 'ru',
-    format: 'json',
-  });
-
-  let url = `${GEO_API}?${params}`;
-
-  if (DEMO) {
-    url = 'demo/search.json';
-  }
-
-  console.log(`запрос: ${url}`);
-
-  const response = await fetch(url);
-
-  if (!response.ok) {
-    throw new Error(`сервер ответил ${response.status}`);
-  }
-
-  const data = await response.json();
-
-  if (DEMO) {
-    return data[name.toLowerCase()] || {};
-  }
-
-  return data;
-}
-
 // ===== Шаг 5. Экран места: #/place/широта/долгота/имя =====
 async function showPlace(lat, lon, name) {
   const place = {
@@ -563,30 +503,6 @@ function sortByPopulation(places) {
     p.admin1 = `${p.admin1 ?? 'регион не указан'} · население ${people}`;
   }
   console.log(`порядок: ${places.map((p) => p.country).join(', ')}`);
-}
-
-// ===== Прогноз на 7 дней: параметр daily =====
-const DAILY = ['weather_code', 'temperature_2m_max',
-  'temperature_2m_min', 'precipitation_probability_max'];
-
-function buildForecastUrl(city) {
-  const params = new URLSearchParams({
-    latitude: city.lat,
-    longitude: city.lon,
-    daily: DAILY.join(','),
-    forecast_days: 7,
-    timezone: 'auto',
-  });
-  return `${API}?${params}`;
-}
-
-async function getForecast(city) {
-  let url = buildForecastUrl(city);
-  if (DEMO) {
-    url = `demo/week-${city.slug}.json`;
-  }
-  console.log(`прогноз: ${url}`);
-  return getJson(url);
 }
 
 // ===== Из столбцов — в строки: один объект на день =====
@@ -693,40 +609,6 @@ function showCityTab(slug, view) {
   }
 }
 ROUTES.city = showCityTab;
-
-// ===== Кэш ответов: один адрес — один запрос за 10 минут =====
-const cache = new Map(); // адрес → { time, data }
-const TIMEOUT = 5000; // ждем ответ не дольше 5 секунд
-
-async function getJson(url) {
-  const saved = cache.get(url);
-  if (saved !== undefined && Date.now() - saved.time < TEN_MINUTES) {
-    console.log(`из кэша: ${url}`);
-    return saved.data;
-  }
-  console.log(`запрос: ${url}`);
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT);
-  let response;
-  try {
-    response = await fetch(url, { signal: controller.signal });
-  } catch (error) {
-    if (error.name === 'AbortError') {
-      throw new Error(`сервер не ответил за ${TIMEOUT / 1000} секунд`);
-    }
-    throw new Error('нет связи с сервером — проверьте интернет');
-  } finally {
-    clearTimeout(timer); // ответ пришел или ошибка — таймер не нужен
-  }
-
-  if (!response.ok) {
-    throw new Error(`Ошибка HTTP: ${response.status}`);
-  }
-  const data = await response.json();
-  cache.set(url, { time: Date.now(), data: data });
-  return data;
-}
 
 // ===== 7 дней для найденного места =====
 function warmestDay(days) {

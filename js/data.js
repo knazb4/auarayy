@@ -1,8 +1,3 @@
-// ===== Настройки =====
-// DEMO = true — запасной режим без интернета: ответы из папки demo
-const DEMO = false;
-const API = 'https://api.open-meteo.com/v1/forecast';
-
 // ===== Данные: города Казахстана — готовы =====
 // slug — короткое имя для адреса: #/city/almaty
 export const CITIES = [
