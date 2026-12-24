@@ -1,6 +1,7 @@
 console.log('main.js подключен — это модуль');
 import { getWeather, searchPlaces, getForecast } from './api.js';
 import { CITIES, describe } from './data.js';
+import { loadFavorites, saveFavorites, isFavorite } from './storage.js';
 
 // ===== Элементы =====
 const view = document.querySelector('#view');
@@ -676,28 +677,7 @@ function umbrella(days) {
   return `Зонт пригодится: ${wet.join('; ')}`;
 }
 
-// ===== Избранное: массив в localStorage =====
-const FAV_KEY = 'favorites';
-
-function loadFavorites() {
-  try {
-    const list = JSON.parse(localStorage.getItem(FAV_KEY));
-    return Array.isArray(list) ? list : []; // null — еще ничего нет
-  } catch (error) {
-    return []; // в хранилище испорченная строка
-  }
-}
-
-function saveFavorites(list) {
-  localStorage.setItem(FAV_KEY, JSON.stringify(list));
-  console.log(`в избранном: ${list.length}`);
-}
-
 // ===== Кнопка звезды =====
-function isFavorite(hash) {
-  return loadFavorites().some((f) => f.hash === hash);
-}
-
 function favButton(hash, place) {
   const btn = el('button', 'fav-btn');
 
@@ -815,7 +795,7 @@ window.addEventListener('online', () => {
 // ===== Бонус: избранное в другой вкладке браузера =====
 window.addEventListener('storage', (event) => {
   // storage приходит, когда localStorage меняет ДРУГАЯ вкладка
-  if (event.key !== FAV_KEY) {
+  if (event.key !== 'favorites') {
     return;
   }
   console.log('избранное изменили в другой вкладке');
