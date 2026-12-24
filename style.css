@@ -399,6 +399,66 @@ h2 {
   text-align: center;
 }
 
+/* ===== Телефон: экран уже 600px (урок 55, шаг 6) ===== */
+@media (max-width: 600px) {
+  .header {
+    padding: 16px 16px 0;
+  }
+
+  .tagline {
+    display: none;
+  }
+
+  .nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-top: 12px;
+  }
+
+  .nav a {
+    flex-shrink: 0;
+    padding: 10px 12px;
+  }
+
+  .view {
+    padding: 16px;
+  }
+
+  .temp {
+    font-size: 2.6rem;
+  }
+
+  .compare td {
+    padding: 8px 10px;
+  }
+
+  .fav-btn {
+    margin-left: 0;
+  }
+
+  .tabs {
+    flex-wrap: wrap;
+  }
+}
+
+/* Рядом со мной (урок 57) */
+.here-note {
+  margin: 0 0 12px;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.near {
+  max-width: 520px;
+  margin-top: 16px;
+}
+
+.near + .btn,
+.near ~ .btn {
+  margin-top: 12px;
+  margin-right: 8px;
+}
+
 /* ===== 3. Подвал ===== */
 .footer {
   padding: 20px 24px;
@@ -414,37 +474,4 @@ h2 {
 
 .copy a {
   color: #ffffff;
-}
-
-/* ===== Телефон: экран уже 600px ===== */
-@media (max-width: 600px) {
-  .header {
-    padding: 16px 16px 0;
-  }
-  .tagline {
-    display: none;
-  }
-  .nav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-  .nav a {
-    flex-shrink: 0;
-    padding: 10px 12px;
-  }
-  .view {
-    padding: 16px;
-  }
-  .temp {
-    font-size: 2.6rem;
-  }
-  .compare td {
-    padding: 8px 10px;
-  }
-  .tabs {
-    flex-wrap: wrap;
-  }
-  .fav-btn {
-    margin-left: 0;
-  }
 }
