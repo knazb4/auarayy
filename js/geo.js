@@ -65,3 +65,19 @@ export function nearest(pos, list) {
     km: Math.round(distanceKm(pos, best))
   };
 }
+
+export async function permissionState() {
+  if (!navigator.permissions) {
+    return 'prompt';
+  }
+
+  try {
+    const status = await navigator.permissions.query({
+      name: 'geolocation'
+    });
+
+    return status.state;
+  } catch {
+    return 'prompt';
+  }
+}

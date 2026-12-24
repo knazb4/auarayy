@@ -4,7 +4,7 @@ import { CITIES, describe } from './data.js';
 import { loadFavorites, saveFavorites, isFavorite } from './storage.js';
 import { el, show, message, retryButton } from './ui.js';
 import { toDays, forecastList, warmestDay, dayName } from './days.js';
-import { getPosition, nearest } from './geo.js';
+import { getPosition, nearest, permissionState } from './geo.js';
 
 // ===== Элементы =====
 const nav = document.querySelector('#nav');
@@ -660,16 +660,25 @@ window.addEventListener('storage', (event) => {
 });
 
 // ===== Экран «Рядом» =====
-function showHere() {
-  const btn = el('button', 'btn', '📍 Определить, где я');
+async function showHere() {
+  const myHash = location.hash;
+  const state = await permissionState();
 
+  if (location.hash !== myHash) return;
+
+  if (state === 'granted') {
+    await locate();
+    return;
+  }
+
+  const btn = el('button', 'btn', '📍 Определить, где я');
   btn.addEventListener('click', () => locate());
 
-  show(
-    'Рядом со мной',
-    message('Нажмите кнопку — браузер спросит разрешение.'),
-    btn
-  );
+  const note = state === 'denied'
+    ? 'Доступ запрещён. Разрешите геолокацию в настройках сайта.'
+    : 'Нажмите кнопку — браузер спросит разрешение.';
+
+  show('Рядом со мной', message(note), btn);
 }
 
 // ===== Получаем геолокацию =====
