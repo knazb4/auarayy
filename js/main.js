@@ -4,7 +4,7 @@ import { CITIES, describe } from './data.js';
 import { loadFavorites, saveFavorites, isFavorite } from './storage.js';
 import { el, show, message, retryButton } from './ui.js';
 import { toDays, forecastList, warmestDay, dayName } from './days.js';
-import { getPosition, nearest, permissionState } from './geo.js';
+import { getPosition, nearest, permissionState, watchPlace } from './geo.js';
 
 // ===== Элементы =====
 const nav = document.querySelector('#nav');
@@ -707,6 +707,44 @@ async function locate() {
   }
 }
 
+let stopWatch = null;
+
+function followButton(line) {
+  const btn = el('button', 'btn btn-small', 'Следить');
+
+  btn.addEventListener('click', () => {
+    btn.disabled = true;
+
+    stopWatch = watchPlace(
+      (pos) => {
+        const near = nearest(pos, CITIES);
+        line.textContent =
+          `До города ${near.city.name}: ${near.km} км`;
+      },
+      (error) => {
+        line.textContent = error.message;
+
+        if (stopWatch !== null) {
+          stopWatch();
+          stopWatch = null;
+        }
+
+        btn.disabled = false;
+      }
+    );
+  });
+
+  return btn;
+}
+
+window.addEventListener('hashchange', () => {
+  if (stopWatch !== null) {
+    stopWatch();
+    stopWatch = null;
+    console.log('слежение остановлено');
+  }
+});
+
 // ===== Погода по моим координатам =====
 async function showWeatherAt(pos, note) {
   const myHash = location.hash;
@@ -732,11 +770,19 @@ async function showWeatherAt(pos, note) {
 
   link.href = `#/city/${near.city.slug}`;
 
+  const line = el(
+    'p',
+    'here-note',
+    `До города ${near.city.name}: ${near.km} км`
+  );
+
   show(
     'Рядом со мной',
     el('p', 'here-note', note),
     weatherCard(data),
-    link
+    link,
+    line,
+    followButton(line)
   );
 }
 
