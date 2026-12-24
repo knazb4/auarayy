@@ -4,7 +4,7 @@ import { CITIES, describe } from './data.js';
 import { loadFavorites, saveFavorites, isFavorite } from './storage.js';
 import { el, show, message, retryButton } from './ui.js';
 import { toDays, forecastList, warmestDay, dayName } from './days.js';
-import { getPosition } from './geo.js';
+import { getPosition, nearest } from './geo.js';
 
 // ===== Элементы =====
 const nav = document.querySelector('#nav');
@@ -13,15 +13,18 @@ const view = document.querySelector('#view');
 // Подсветить пункт меню: data-page у ссылки совпадает с экраном
 function setActive(page) {
   let current = page;
+
   if (page === 'city') {
-    current = 'cities'; // город — часть раздела «Города»
+    current = 'cities';
   }
+
+  if (page === 'place') {
+    current = 'search';
+  }
+
   for (const a of nav.querySelectorAll('a')) {
     a.classList.toggle('is-active', a.dataset.page === current);
   }
-  if (page === 'place') {
-  current = 'search';
-}
 }
 
 window.addEventListener('hashchange', () => {
@@ -269,17 +272,17 @@ async function showSearch(text) {
   }
 
   const myHash = location.hash;
+
   show('Поиск места', form, message(`Ищем «${query}»…`, 'loading'));
 
   try {
     const data = await searchPlaces(query);
 
-    if (location.hash !== myHash) {
-      return;
-    }
+    if (location.hash !== myHash) return;
 
     const places = data.results ?? [];
     sortByPopulation(places);
+
     console.log(`найдено: ${places.length}`);
 
     if (places.length === 0) {
@@ -293,26 +296,26 @@ async function showSearch(text) {
 
     const list = el('ul', 'city-list');
     const links = [];
+
     for (const p of places) {
       const li = el('li');
       const link = placeLink(p);
+
       links.push(link);
       li.append(link);
       list.append(li);
     }
-    
-    show('Поиск места', form, list); 
-    await addTemps(places, links);
-
-    places.forEach((p) => {
-      const li = el('li');
-      li.append(placeLink(p));
-      list.append(li);
-    });
 
     show('Поиск места', form, list);
 
+    await addTemps(places, links);
+
+    if (location.hash !== myHash) return;
+
+    show('Поиск места', form, list);
   } catch (error) {
+    if (location.hash !== myHash) return;
+
     show(
       'Поиск места',
       form,
@@ -669,6 +672,7 @@ function showHere() {
   );
 }
 
+// ===== Получаем геолокацию =====
 async function locate() {
   const myHash = location.hash;
 
@@ -694,12 +698,13 @@ async function locate() {
   }
 }
 
+// ===== Погода по моим координатам =====
 async function showWeatherAt(pos, note) {
   const myHash = location.hash;
 
   const place = {
-    slug: 'place',
-    name: 'Рядом со мной',
+    slug: 'here',
+    name: 'Моё местоположение',
     lat: pos.lat,
     lon: pos.lon
   };
@@ -708,10 +713,21 @@ async function showWeatherAt(pos, note) {
 
   if (location.hash !== myHash) return;
 
+  const near = nearest(pos, CITIES);
+
+  const link = el(
+    'a',
+    'city-link near',
+    `Ближайший город из списка: ${near.city.name} — ${near.km} км`
+  );
+
+  link.href = `#/city/${near.city.slug}`;
+
   show(
     'Рядом со мной',
     el('p', 'here-note', note),
-    weatherCard(data)
+    weatherCard(data),
+    link
   );
 }
 

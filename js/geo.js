@@ -32,3 +32,36 @@ function toPlace(pos) {
     accuracy: Math.round(pos.coords.accuracy)
   };
 }
+
+// Расстояние между двумя точками в километрах
+export function distanceKm(a, b) {
+  const R = 6371;
+  const rad = (deg) => (deg * Math.PI) / 180;
+  const sq = (x) => x * x;
+
+  const dLat = rad(b.lat - a.lat);
+  const dLon = rad(b.lon - a.lon);
+
+  const h = sq(Math.sin(dLat / 2)) +
+    Math.cos(rad(a.lat)) *
+    Math.cos(rad(b.lat)) *
+    sq(Math.sin(dLon / 2));
+
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+// Ищем ближайший город из списка
+export function nearest(pos, list) {
+  let best = list[0];
+
+  for (const city of list) {
+    if (distanceKm(pos, city) < distanceKm(pos, best)) {
+      best = city;
+    }
+  }
+
+  return {
+    city: best,
+    km: Math.round(distanceKm(pos, best))
+  };
+}
