@@ -15,6 +15,12 @@
 - Показывает погоду рядом с пользователем.
 - Позволяет сравнивать погоду в городах.
 
+## Что посмотреть
+
+- [Погода в Астане](http://127.0.0.1:5500/%D0%A1%D1%82%D1%83%D0%B4%D0%B5%D0%BD%D1%82%D0%B0%D0%BC/auarayy/index.html#/city/astana)
+- [Астана на 7 дней](http://127.0.0.1:5500/%D0%A1%D1%82%D1%83%D0%B4%D0%B5%D0%BD%D1%82%D0%B0%D0%BC/auarayy/index.html#/city/astana/week)
+- [Избранное](http://127.0.0.1:5500/%D0%A1%D1%82%D1%83%D0%B4%D0%B5%D0%BD%D1%82%D0%B0%D0%BC/auarayy/index.html#/favorites)
+
 ## Данные
 
 [Open-Meteo](https://open-meteo.com/) — данные о погоде

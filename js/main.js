@@ -38,10 +38,33 @@ function showHome() {
   show('Ауа райы', message('Добро пожаловать!'));
 }
 
+ // ===== О проекте: ссылки на экраны =====
+const TOUR = [
+  ['Погода в Астане', '#/city/astana'],
+  ['Астана на 7 дней', '#/city/astana/week'],
+  ['Погода рядом со мной', '#/here'],
+  ['Избранное', '#/favorites']
+];
+
 function showAbout() {
+  const site = location.origin + location.pathname;
+  const list = el('ul', 'tour');
+
+  for (const [name, hash] of TOUR) {
+    const link = el('a', 'city-link', name);
+    link.href = hash;
+
+    const li = el('li');
+    li.append(link, el('code', 'tour-url', site + hash));
+    list.append(li);
+  }
+
+  console.log(`ссылок на экраны: ${TOUR.length}, сайт: ${site}`);
+
   show(
     'О проекте',
-    message('Ауа райы — учебная SPA урока 52. Данные о погоде — Open-Meteo.com.')
+    message('Погода в городах Казахстана и мира: сейчас, на 7 дней и рядом с вами. Данные — Open-Meteo.com.'),
+    list
   );
 }
 
