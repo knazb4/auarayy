@@ -1,4 +1,4 @@
-console.log('script.js подключен');
+console.log('main.js подключен — это модуль');
 
 // ===== Настройки =====
 // DEMO = true — запасной режим без интернета: ответы из папки demo
@@ -96,16 +96,6 @@ function setActive(page) {
 }
 }
 
-// ===== Маршрут из адреса: #/city/almaty → { page, param } =====
-function parseHash() {
-  const hash = location.hash.slice(2);
-  const parts = hash.split('/');
-  return {
-    page: parts[0] || 'home',
-    param: parts[1] || ''
-  };
-}
-
 window.addEventListener('hashchange', () => {
   const route = parseHash();
   console.log(`адрес: ${location.hash}, экран: ${route.page}`);
@@ -135,21 +125,6 @@ const ROUTES = {
   home: showHome,
   about: showAbout,
 };
-
-function router() {
-  const route = parseHash();
-  const screen = ROUTES[route.page];
-
-  if (screen === undefined) {
-    showNotFound();
-  } else {
-    screen(route.param);
-  }
-
-  setActive(route.page);
-}
-
-window.addEventListener('hashchange', router);
 
 // ===== Список городов: ссылки на #/city/slug =====
 function showCities() {
@@ -234,33 +209,6 @@ function weatherCard(data) {
   return card;
 }
 
-async function showCity(slug) {
-  const city = CITIES.find((c) => c.slug === slug);
-
-  if (city === undefined) {
-    showNotFound();
-    return;
-  }
-
-  const myHash = location.hash;
-
-  show(city.name, message('Загружаем погоду…', 'loading'));
-
-  try {
-    const data = await getWeather(city);
-
-    if (location.hash !== myHash) {
-      return;
-    }
-
-    show(city.name, weatherCard(data));
-  } catch (error) {
-    const text = `Не удалось загрузить погоду: ${error.message}`;
-
-    show(city.name, message(text, 'error'), retryButton());
-  }
-}
-
 ROUTES.city = showCity;
 
 // ===== Главная: последний открытый город =====
@@ -284,18 +232,15 @@ function showLastCity() {
 
 ROUTES.home = showLastCity;
 
-
 // ===== Маршрут из адреса =====
 function parseHash() {
   const parts = location.hash.slice(2).split('/');
-
   return {
     page: parts[0] || 'home',
     param: parts[1] || '',
     params: parts.slice(1),
   };
 }
-
 
 // ===== Роутер =====
 function router() {
