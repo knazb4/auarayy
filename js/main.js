@@ -684,6 +684,8 @@ async function showHere() {
 // ===== Получаем геолокацию =====
 async function locate() {
   const myHash = location.hash;
+  const pos = await getPosition();
+  await showWeatherAt(pos, 'Вы здесь');
 
   show('Рядом со мной', message('Определяем место…', 'loading'));
 
@@ -710,8 +712,8 @@ async function locate() {
 let stopWatch = null;
 
 function followButton(line) {
-  const btn = el('button', 'btn btn-small', 'Следить');
-
+const btn = el('button', '', 'Следить за местоположением');
+btn.type = 'button';
   btn.addEventListener('click', () => {
     btn.disabled = true;
 

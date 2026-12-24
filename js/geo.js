@@ -17,10 +17,7 @@ export function getPosition() {
       (error) => reject(
         new Error(GEO_TEXT[error.code] || error.message)
       ),
-      {
-        timeout: 10000,
-        maximumAge: 10 * 60 * 1000
-      }
+      { timeout: 10000, maximumAge: 10 * 60 * 1000 }
     );
   });
 }
