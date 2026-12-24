@@ -4,6 +4,7 @@ import { CITIES, describe } from './data.js';
 import { loadFavorites, saveFavorites, isFavorite } from './storage.js';
 import { el, show, message, retryButton } from './ui.js';
 import { toDays, forecastList, warmestDay, dayName } from './days.js';
+import { getPosition } from './geo.js';
 
 // ===== Элементы =====
 const nav = document.querySelector('#nav');
@@ -51,6 +52,7 @@ function showNotFound() {
 const ROUTES = {
   home: showHome,
   about: showAbout,
+  here: showHere,
 };
 
 // ===== Список городов: ссылки на #/city/slug =====
@@ -653,6 +655,65 @@ window.addEventListener('storage', (event) => {
   console.log('избранное изменили в другой вкладке');
   router(); // перерисовать экран: кнопка ☆ и список обновятся
 });
+
+// ===== Экран «Рядом» =====
+function showHere() {
+  const btn = el('button', 'btn', '📍 Определить, где я');
+
+  btn.addEventListener('click', () => locate());
+
+  show(
+    'Рядом со мной',
+    message('Нажмите кнопку — браузер спросит разрешение.'),
+    btn
+  );
+}
+
+async function locate() {
+  const myHash = location.hash;
+
+  show('Рядом со мной', message('Определяем место…', 'loading'));
+
+  try {
+    const pos = await getPosition();
+
+    if (location.hash !== myHash) return;
+
+    await showWeatherAt(pos, `Точность: ±${pos.accuracy} м`);
+  } catch (error) {
+    if (location.hash !== myHash) return;
+
+    const btn = el('button', 'btn', 'Повторить');
+    btn.addEventListener('click', () => locate());
+
+    show(
+      'Рядом со мной',
+      message(`Не получилось: ${error.message}`, 'error'),
+      btn
+    );
+  }
+}
+
+async function showWeatherAt(pos, note) {
+  const myHash = location.hash;
+
+  const place = {
+    slug: 'place',
+    name: 'Рядом со мной',
+    lat: pos.lat,
+    lon: pos.lon
+  };
+
+  const data = await getWeather(place);
+
+  if (location.hash !== myHash) return;
+
+  show(
+    'Рядом со мной',
+    el('p', 'here-note', note),
+    weatherCard(data)
+  );
+}
 
 // ===== Запуск =====
 router();
