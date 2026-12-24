@@ -713,9 +713,6 @@ function lastPlaceButton(last) {
 // ===== Получаем геолокацию =====
 async function locate() {
   const myHash = location.hash;
-  const pos = await getPosition();
-  saveLastPlace(pos);
-  await showWeatherAt(pos, 'Вы здесь');
 
   show('Рядом со мной', message('Определяем место…', 'loading'));
 
@@ -724,27 +721,28 @@ async function locate() {
 
     if (location.hash !== myHash) return;
 
-    await showWeatherAt(pos, `Точность: ±${pos.accuracy} м`);
+    saveLastPlace(pos);
+    await showWeatherAt(pos, 'Вы здесь');
   } catch (error) {
-  if (location.hash !== myHash) return;
+    if (location.hash !== myHash) return;
 
-  const retry = el('button', '', 'Повторить');
-  retry.type = 'button';
-  retry.addEventListener('click', locate);
+    const retry = el('button', '', 'Повторить');
+    retry.type = 'button';
+    retry.addEventListener('click', locate);
 
-  const last = loadLastPlace();
+    const nodes = [
+      message(error.message, 'error'),
+      retry
+    ];
 
-  const nodes = [
-    message(error.message, 'error'),
-    retry
-  ];
+    const last = loadLastPlace();
 
-  if (last) {
-    nodes.push(lastPlaceButton(last));
+    if (last) {
+      nodes.push(lastPlaceButton(last));
+    }
+
+    show('Рядом со мной', ...nodes);
   }
-
-  show('Рядом со мной', ...nodes);
-}
 }
 
 let stopWatch = null;
@@ -787,6 +785,13 @@ window.addEventListener('hashchange', () => {
 
 // ===== Погода по моим координатам =====
 async function showWeatherAt(pos, note) {
+  const city = {
+  slug: 'here',
+  name: 'Моё местоположение',
+  lat: pos.lat,
+  lon: pos.lon
+};
+
   const myHash = location.hash;
 
   const place = {
@@ -817,13 +822,22 @@ async function showWeatherAt(pos, note) {
   );
 
   show(
-    'Рядом со мной',
-    el('p', 'here-note', note),
-    weatherCard(data),
-    link,
-    line,
-    followButton(line)
-  );
+  'Рядом со мной',
+  weatherCard(city, data),
+  line,
+  followButton(line),
+  placeLinkHere(pos)
+);
+}
+
+function placeLinkHere(pos) {
+  const link = el('a', 'btn btn-small', '7 дней и ☆ →');
+
+  const name = encodeURIComponent('Рядом со мной');
+
+  link.href = `#/place/${pos.lat}/${pos.lon}/${name}`;
+
+  return link;
 }
 
 // ===== Запуск =====
