@@ -2,6 +2,7 @@ console.log('main.js подключен — это модуль');
 import { getWeather, searchPlaces, getForecast } from './api.js';
 import { CITIES, describe } from './data.js';
 import { loadFavorites, saveFavorites, isFavorite } from './storage.js';
+import { saveLastPlace, loadLastPlace } from './storage.js';
 import { el, show, message, retryButton } from './ui.js';
 import { toDays, forecastList, warmestDay, dayName } from './days.js';
 import { getPosition, nearest, permissionState, watchPlace } from './geo.js';
@@ -681,10 +682,39 @@ async function showHere() {
   show('Рядом со мной', message(note), btn);
 }
 
+function lastPlaceButton(last) {
+  const minutes = Math.max(
+    0,
+    Math.round((Date.now() - last.time) / 60000)
+  );
+
+  const btn = el(
+    'button',
+    '',
+    `Показать последнее место (${minutes} мин назад)`
+  );
+
+  btn.type = 'button';
+
+  btn.addEventListener('click', async () => {
+    try {
+      await showWeatherAt(
+        last,
+        `Последнее место — ${minutes} мин назад`
+      );
+    } catch (error) {
+      show('Ошибка', message(error.message, 'error'));
+    }
+  });
+
+  return btn;
+}
+
 // ===== Получаем геолокацию =====
 async function locate() {
   const myHash = location.hash;
   const pos = await getPosition();
+  saveLastPlace(pos);
   await showWeatherAt(pos, 'Вы здесь');
 
   show('Рядом со мной', message('Определяем место…', 'loading'));
@@ -696,17 +726,25 @@ async function locate() {
 
     await showWeatherAt(pos, `Точность: ±${pos.accuracy} м`);
   } catch (error) {
-    if (location.hash !== myHash) return;
+  if (location.hash !== myHash) return;
 
-    const btn = el('button', 'btn', 'Повторить');
-    btn.addEventListener('click', () => locate());
+  const retry = el('button', '', 'Повторить');
+  retry.type = 'button';
+  retry.addEventListener('click', locate);
 
-    show(
-      'Рядом со мной',
-      message(`Не получилось: ${error.message}`, 'error'),
-      btn
-    );
+  const last = loadLastPlace();
+
+  const nodes = [
+    message(error.message, 'error'),
+    retry
+  ];
+
+  if (last) {
+    nodes.push(lastPlaceButton(last));
   }
+
+  show('Рядом со мной', ...nodes);
+}
 }
 
 let stopWatch = null;

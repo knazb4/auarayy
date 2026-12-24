@@ -19,3 +19,31 @@ export function saveFavorites(list) {
 export function isFavorite(hash) {
   return loadFavorites().some((f) => f.hash === hash);
 }
+
+// Последнее определённое местоположение
+const LAST_KEY = 'last-place';
+
+export function saveLastPlace(pos) {
+  const item = {
+    lat: pos.lat,
+    lon: pos.lon,
+    time: Date.now()
+  };
+
+  localStorage.setItem(LAST_KEY, JSON.stringify(item));
+}
+
+export function loadLastPlace() {
+  try {
+    const item = JSON.parse(localStorage.getItem(LAST_KEY));
+
+    return item &&
+      typeof item.lat === 'number' &&
+      typeof item.lon === 'number' &&
+      typeof item.time === 'number'
+      ? item
+      : null;
+  } catch (error) {
+    return null;
+  }
+}
