@@ -176,6 +176,24 @@ function router() {
   const route = parseHash();
   const screen = ROUTES[route.page];
 
+  const titles = {
+    home: 'Главная',
+    about: 'О проекте',
+    here: 'Рядом со мной',
+    cities: 'Города',
+    city: 'Погода в городе',
+    search: 'Поиск места',
+    place: 'Погода в месте',
+    compare: 'Сравнить',
+    favorites: 'Избранное'
+  };
+
+  const title = screen === undefined
+    ? 'Страница не найдена'
+    : titles[route.page] || 'Погода';
+
+  document.title = `${title} — Auara`;
+
   if (screen === undefined) {
     showNotFound();
   } else {
@@ -853,13 +871,14 @@ async function showWeatherAt(pos, note) {
     `До города ${near.city.name}: ${near.km} км`
   );
 
-  show(
-  'Рядом со мной',
-  weatherCard(city, data),
-  line,
-  followButton(line),
-  placeLinkHere(pos)
-);
+    show(
+    'Рядом со мной',
+    weatherCard(data),
+    link,
+    line,
+    followButton(line),
+    placeLinkHere(pos)
+  );
 }
 
 function placeLinkHere(pos) {
