@@ -684,9 +684,18 @@ window.addEventListener('storage', (event) => {
 });
 
 // ===== Экран «Рядом» =====
+const HTTPS_TEXT =
+  'Геолокация доступна только по HTTPS или на localhost.';
+
 async function showHere() {
   const myHash = location.hash;
   const state = await permissionState();
+
+  if (!window.isSecureContext) {
+  console.log('не безопасный контекст: геолокации нет');
+  show('Рядом со мной', message(HTTPS_TEXT, 'error'));
+  return;
+}
 
   if (location.hash !== myHash) return;
 
